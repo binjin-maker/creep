@@ -296,6 +296,9 @@ int main(int argc, char **argv) {
             UiHandleGameInput();
             CamUpdate(dt, true);
             GameUpdate(dt);
+            static float autoT = 0;
+            if (!g_paused && G.status == 0) autoT += dt;
+            if (autoT > 45.0f) { AutoSave(); autoT = 0; }
             FxUpdate(g_paused ? 0 : dt * g_speed);
             minimapT -= dt;
             if (minimapT <= 0) { UpdateMinimap(); minimapT = 0.4f; }
@@ -307,6 +310,7 @@ int main(int argc, char **argv) {
             EndDrawing();
         }
     }
+    if (g_screen == SCR_GAME && G.status == 0) AutoSave();
     CloseAudioDevice();
     CloseWindow();
     return 0;

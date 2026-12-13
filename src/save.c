@@ -98,6 +98,9 @@ bool SaveGame(int slot) {
     return ok;
 }
 
+bool AutoSave(void) { return SaveGame(AUTOSAVE_SLOT); }
+void AutoSaveClear(void) { char p[600]; SlotPath(AUTOSAVE_SLOT, p, sizeof(p)); remove(p); }
+
 bool SaveSlotInfo(int slot, char *buf, int n) {
     char p[600];
     SlotPath(slot, p, sizeof(p));

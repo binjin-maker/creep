@@ -972,11 +972,11 @@ static void DrawModals(void) {
         if (Btn((Rectangle){bx, y, bw, bh}, "Settings", true, false, 20 * U)) s_modal = MD_SETTINGS;
         y += bh + 8 * U;
         if (Btn((Rectangle){bx, y, bw, bh}, "Restart world", true, false, 20 * U)) {
-            if (G.missionId >= 0) StartMission(G.missionId); else { MissionDef m = G.md; StartSkirmish(&m); }
+            if (G.missionId >= 0) StartMission(G.missionId); else { MissionDef m = G.md; AutoSaveClear(); StartSkirmish(&m); }
             s_modal = MD_BRIEF; g_paused = true;
         }
         y += bh + 8 * U;
-        if (Btn((Rectangle){bx, y, bw, bh}, "Quit to title", true, false, 20 * U)) { s_modal = MD_NONE; g_screen = SCR_TITLE; extern void TitleEnter(void); TitleEnter(); }
+        if (Btn((Rectangle){bx, y, bw, bh}, "Quit to title", true, false, 20 * U)) { if (G.status == 0) AutoSave(); s_modal = MD_NONE; g_screen = SCR_TITLE; extern void TitleEnter(void); TitleEnter(); }
     } break;
     case MD_SAVE:
     case MD_LOAD: {
@@ -1042,7 +1042,7 @@ static void DrawModals(void) {
             if (Btn((Rectangle){W / 2 - bw * 1.5f - 10 * U, by, bw, bh}, "Next world", true, true, 20 * U)) { StartMission(G.missionId + 1); s_modal = MD_BRIEF; g_paused = true; break; }
         } else if (!won) {
             if (Btn((Rectangle){W / 2 - bw * 1.5f - 10 * U, by, bw, bh}, "Retry", true, true, 20 * U)) {
-                if (G.missionId >= 0) StartMission(G.missionId); else { MissionDef m = G.md; StartSkirmish(&m); }
+                if (G.missionId >= 0) StartMission(G.missionId); else { MissionDef m = G.md; AutoSaveClear(); StartSkirmish(&m); }
                 s_modal = MD_BRIEF; g_paused = true; break;
             }
         }
@@ -1124,7 +1124,20 @@ static void TitleMain(void) {
     if (next >= PR.unlocked) next = PR.unlocked - 1;
     if (next < 0) next = 0;
     bool any = false; for (int i = 0; i < MISSION_COUNT; i++) any |= PR.done[i];
-    if (Btn((Rectangle){x, y, bw, bh}, any ? TextFormat("Continue: %s", MISSIONS[next].name) : "New campaign", true, true, 21 * U)) { StartMission(next); g_screen = SCR_GAME; UiOpenBriefing(); }
+    static char resumeInfo[128];
+    static float resumeChk = 0;
+    static bool hasResume = false;
+    resumeChk -= GetFrameTime();
+    if (resumeChk <= 0) { hasResume = SaveSlotInfo(AUTOSAVE_SLOT, resumeInfo, sizeof(resumeInfo)); resumeChk = 1.0f; }
+    if (hasResume) {
+        char lbl[160];
+        char *paren = strstr(resumeInfo, "   (");
+        int n = paren ? (int)(paren - resumeInfo) : (int)strlen(resumeInfo);
+        snprintf(lbl, sizeof(lbl), "Resume: %.*s", n, resumeInfo);
+        if (Btn((Rectangle){x, y, bw, bh}, lbl, true, true, 20 * U)) { if (!LoadGame(AUTOSAVE_SLOT)) { hasResume = false; Notify("Couldn't load the autosave"); } }
+        y += bh + 10 * U;
+    }
+    if (Btn((Rectangle){x, y, bw, bh}, any ? TextFormat("Next world: %s", MISSIONS[next].name) : "New campaign", true, !hasResume, 21 * U)) { StartMission(next); g_screen = SCR_GAME; UiOpenBriefing(); }
     y += bh + 10 * U;
     if (Btn((Rectangle){x, y, bw, bh}, "Campaign", true, false, 21 * U)) { g_screen = SCR_CAMPAIGN; s_selMission = next; }
     y += bh + 10 * U;
@@ -1216,6 +1229,7 @@ static void TitleSkirmish(void) {
         int o = om[sk_obj];
         bool sp = sk_spires || (o & OBJ_PURGE);
         MissionDef m = SkirmishDef(sk_size, sk_style, sk_theme, sk_vents, sk_int, sp, sk_hives, o, sk_seed);
+        AutoSaveClear();
         StartSkirmish(&m);
         g_screen = SCR_GAME;
         UiOpenBriefing();

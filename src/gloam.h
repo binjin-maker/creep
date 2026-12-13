@@ -13,7 +13,7 @@
 #include <time.h>
 
 #define GAME_TITLE   "GLOAM"
-#define GAME_VERSION "1.0.5"
+#define GAME_VERSION "1.0.6"
 #define REPO_SLUG    "binjin-maker/creep"
 #define REPO_RAW     "https://raw.githubusercontent.com/" REPO_SLUG "/main/release/"
 #define REPO_API     "https://api.github.com/repos/" REPO_SLUG "/"
@@ -397,5 +397,8 @@ void ProgressSave(void);
 bool SaveGame(int slot);
 bool LoadGame(int slot);
 bool SaveSlotInfo(int slot, char *buf, int n);
+#define AUTOSAVE_SLOT 9
+bool AutoSave(void);
+void AutoSaveClear(void);
 
 #endif

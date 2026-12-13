@@ -107,6 +107,7 @@ static void ResetGame(const MissionDef *m) {
 
 void StartMission(int id) {
     if (id < 0 || id >= MISSION_COUNT) return;
+    AutoSaveClear();
     ResetGame(&MISSIONS[id]);
     G.missionId = id;
     MusicSetMode(MUS_GAME);
@@ -248,6 +249,7 @@ void CheckObjectives(float dt) {
     if (any && all) {
         G.status = 1;
         G.statusT = 0;
+        AutoSaveClear();
         if (G.missionId >= 0) {
             int id = G.missionId;
             PR.done[id] = true;
@@ -264,7 +266,7 @@ void CheckObjectives(float dt) {
 void GameUpdate(float dt) {
     if (G.status == 2) {
         static bool played = false;
-        if (G.statusT == 0 && !played) { SfxUi(SFX_DEFEAT); played = true; }
+        if (G.statusT == 0 && !played) { SfxUi(SFX_DEFEAT); played = true; AutoSaveClear(); }
         if (G.statusT > 0.5f) played = false;
         G.statusT += dt;
     }
