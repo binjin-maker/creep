@@ -13,7 +13,7 @@
 #include <time.h>
 
 #define GAME_TITLE   "GLOAM"
-#define GAME_VERSION "1.0.4"
+#define GAME_VERSION "1.0.5"
 #define REPO_SLUG    "binjin-maker/creep"
 #define REPO_RAW     "https://raw.githubusercontent.com/" REPO_SLUG "/main/release/"
 #define REPO_API     "https://api.github.com/repos/" REPO_SLUG "/"

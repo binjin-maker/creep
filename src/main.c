@@ -238,10 +238,13 @@ int main(int argc, char **argv) {
     ModelsInit();
     UiInit();
     {
-        Image ic = LoadImageFromTexture(RenderUnitIcon(U_LANTERN));
-        ImageFlipVertical(&ic);
-        SetWindowIcon(ic);
-        UnloadImage(ic);
+        const EmbeddedFile *ef = FindEmbedded("gloam_256.png");
+        if (ef) {
+            Image ic = LoadImageFromMemory(".png", ef->data, (int)ef->size);
+            ImageFormat(&ic, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+            SetWindowIcon(ic);
+            UnloadImage(ic);
+        }
     }
     AudioInit();
     TitleEnter();

@@ -21,7 +21,7 @@ build_raylib() { # cc ar outdir extraflags
   $2 rcs "$3/libraylib.a" "$3"/*.o
 }
 
-python3 tools/embed.py src/assets_embed.c assets/sfx/*.ogg assets/fonts/Rajdhani-SemiBold.ttf assets/fonts/Rajdhani-Bold.ttf
+python3 tools/embed.py src/assets_embed.c assets/sfx/*.ogg assets/fonts/Rajdhani-SemiBold.ttf assets/fonts/Rajdhani-Bold.ttf assets/icon/gloam_256.png
 mkdir -p build
 WARN="-Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-variable -Wno-format-truncation"
 
