@@ -9,9 +9,9 @@ const UnitDef UDEF[U_COUNT] = {
     [U_ACCUM]    = {.name = "Accumulator", .desc = "Stores +80 energy.", .size = 2, .hp = 40, .cost = 30, .key = KEY_FOUR, .cat = CAT_POWER, .portH = 1.1f},
     [U_DRILL]    = {.name = "Drill", .desc = "Mines ore. Must sit on an ore field.", .size = 2, .hp = 40, .cost = 30, .key = KEY_FIVE, .cat = CAT_POWER, .portH = 1.6f},
     [U_FORGE]    = {.name = "Forge", .desc = "Refines ore into lumen, the light that dissolves gloam.", .size = 3, .hp = 60, .cost = 50, .key = KEY_SIX, .cat = CAT_POWER, .portH = 1.7f},
-    [U_LANCER]   = {.name = "Lancer", .desc = "Beam turret. Fast and short ranged. Can't fire uphill.", .size = 2, .hp = 40, .cost = 25, .movable = true, .ammoMax = 8, .ammoType = AM_ENERGY, .wRange = 9.5f, .reload = 0.5f, .key = KEY_Z, .cat = CAT_COMBAT, .portH = 1.0f},
-    [U_LOBBER]   = {.name = "Lobber", .desc = "Artillery. Splash damage, fires over cliffs.", .size = 2, .hp = 40, .cost = 40, .movable = true, .ammoMax = 6, .ammoType = AM_ENERGY, .wRange = 17, .reload = 2.4f, .key = KEY_X, .cat = CAT_COMBAT, .portH = 1.0f},
-    [U_MISTER]   = {.name = "Mister", .desc = "Sprays lumen. Dissolves gloam and leaves a glowing barrier.", .size = 2, .hp = 40, .cost = 30, .movable = true, .ammoMax = 10, .ammoType = AM_LUMEN, .wRange = 7.5f, .reload = 0.35f, .key = KEY_C, .cat = CAT_COMBAT, .portH = 1.0f},
+    [U_LANCER]   = {.name = "Lancer", .desc = "Beam turret. Fast, short ranged, can't fire uphill. Reaches farther from high ground.", .size = 2, .hp = 40, .cost = 25, .movable = true, .ammoMax = 8, .ammoType = AM_ENERGY, .wRange = 9.5f, .reload = 0.5f, .key = KEY_Z, .cat = CAT_COMBAT, .portH = 1.0f},
+    [U_LOBBER]   = {.name = "Lobber", .desc = "Artillery. Splash damage, fires over cliffs. High ground adds range.", .size = 2, .hp = 40, .cost = 40, .movable = true, .ammoMax = 6, .ammoType = AM_ENERGY, .wRange = 17, .reload = 2.4f, .key = KEY_X, .cat = CAT_COMBAT, .portH = 1.0f},
+    [U_MISTER]   = {.name = "Mister", .desc = "Sprays lumen to dissolve gloam and leave a glowing barrier. High ground adds range.", .size = 2, .hp = 40, .cost = 30, .movable = true, .ammoMax = 10, .ammoType = AM_LUMEN, .wRange = 7.5f, .reload = 0.35f, .key = KEY_C, .cat = CAT_COMBAT, .portH = 1.0f},
     [U_SKEET]    = {.name = "Skeet", .desc = "Anti-air. Shoots spores out of the sky.", .size = 1, .hp = 30, .cost = 20, .movable = true, .ammoMax = 4, .ammoType = AM_ENERGY, .wRange = 16, .reload = 0.6f, .key = KEY_V, .cat = CAT_COMBAT, .portH = 1.6f},
     [U_BULWARK]  = {.name = "Bulwark", .desc = "Field generator. Pushes gloam out of its radius.", .size = 2, .hp = 60, .cost = 50, .movable = true, .ammoMax = 12, .ammoType = AM_ENERGY, .wRange = 6, .key = KEY_B, .cat = CAT_COMBAT, .portH = 1.1f},
     [U_SHAPER]   = {.name = "Shaper", .desc = "Terraformer. Raises or lowers cells you mark with T.", .size = 2, .hp = 40, .cost = 40, .movable = true, .ammoMax = 10, .ammoType = AM_ENERGY, .wRange = 9, .reload = 0.9f, .key = KEY_N, .cat = CAT_SPECIAL, .portH = 1.3f},
@@ -137,7 +137,7 @@ bool CanPlace(int type, int x, int y, int ignore, const char **why) {
             int i = Idx(xx, yy);
             if (G.hgt[i] != lvl) { *why = "Ground must be flat"; return false; }
             if (G.occ[i] != -1 && G.occ[i] != ignore) { *why = "Space is occupied"; return false; }
-            if (G.fl[i] > 0.25f) { *why = "Can't build on gloam"; return false; }
+            if (G.fl[i] > WET_EPS) { *why = "Can't build on gloam"; return false; }
             if (G.ore[i]) oreCells++;
         }
     if (type == U_DRILL && oreCells < 2) { *why = "Drills need an ore field"; return false; }
@@ -330,21 +330,46 @@ void UpdatePackets(float dt) {
 
 /* ---------- targeting helpers ---------- */
 
+#define HB_CAP 6
+
+float HeightBonus(int type) {
+    switch (type) {
+    case U_LANCER: return 0.8f;
+    case U_LOBBER: return 0.6f;
+    case U_MISTER: return 0.6f;
+    case U_COLOSSUS: return 0.5f;
+    default: return 0;
+    }
+}
+
+static float RangeTo(float base, float hb, int ownLvl, int tgtLvl) {
+    int drop = ownLvl - tgtLvl;
+    if (drop < 0) drop = 0;
+    if (drop > HB_CAP) drop = HB_CAP;
+    return base + hb * drop;
+}
+
+static int s_tLvl;
+static float s_tHb;
+
 static bool FindFluidTarget(float cx, float cy, float range, float minRange, int maxLvl, int mode, int *ox, int *oy) {
-    int r = (int)ceilf(range);
+    float maxR = range + s_tHb * HB_CAP;
+    int r = (int)ceilf(maxR);
     int bx = -1, by = -1; float best = -1e9f;
     int icx = (int)floorf(cx), icy = (int)floorf(cy);
     int step = range > 30 ? 2 : 1;
     for (int dy = -r; dy <= r; dy += step)
         for (int dx = -r; dx <= r; dx += step) {
             float d2 = (float)(dx * dx + dy * dy);
-            if (d2 > range * range || d2 < minRange * minRange) continue;
+            if (d2 > maxR * maxR || d2 < minRange * minRange) continue;
             int x = icx + dx, y = icy + dy;
             if (!InMap(x, y)) continue;
             int i = Idx(x, y);
             float d = G.fl[i];
             if (d <= 0.05f) continue;
             if (G.hgt[i] > maxLvl) continue;
+            float allow = RangeTo(range, s_tHb, s_tLvl, G.hgt[i]);
+            if (d2 > allow * allow) continue;
             float dist = sqrtf(d2);
             float score;
             if (mode == 0) score = -dist + fminf(d, 3.0f) * 0.8f;
@@ -672,7 +697,7 @@ void UpdateUnits(float dt) {
         /* gloam damage */
         float m = MaxGloamOver(u->x, u->y, d->size);
         if (u->type == U_BEACON) {
-            if (u->complete && m > 0.4f) {
+            if (u->complete && m > 0.12f) {
                 u->darkT += dt;
                 if (u->darkT > 4.0f) { u->complete = 0; u->built = 0; u->darkT = 0; Notify("A beacon went dark!"); Sfx(SFX_ALERT, UnitWorld(u), 0.8f); }
             } else u->darkT = 0;
@@ -692,8 +717,8 @@ void UpdateUnits(float dt) {
             }
             continue;
         }
-        if (m > HARM_EPS) {
-            if (!g_god) u->hp -= (6.0f * m + 2.0f) * dt * (u->complete ? 1.0f : 1.5f);
+        if (m > WET_EPS) {
+            if (!g_god) u->hp -= (6.0f * m + 2.5f) * dt * (u->complete ? 1.0f : 1.5f);
             u->hurtT = 0;
             if (u->hp <= 0) { UnitKill(i, true); continue; }
         } else if (u->hurtT > 3.0f && u->hp < d->hp) {
@@ -706,16 +731,21 @@ void UpdateUnits(float dt) {
         Vector3 w = UnitWorld(u);
         Vector3 muzzle = {w.x, w.y + 1.0f, w.z};
         u->reload -= dt;
+        s_tLvl = u->lvl;
+        s_tHb = HeightBonus(u->type);
 
         switch (u->type) {
         case U_LANCER: {
             if (u->reload > 0 || u->ammo < 0.4f) break;
-            int best = -1; float bd = d->wRange * d->wRange;
+            int best = -1; float bd = 1e9f;
             for (int k = 0; k < MAX_CRAWLERS; k++) {
                 Crawler *cr = &G.crawlers[k];
                 if (!cr->alive) continue;
+                int cxl = (int)cr->x, cyl = (int)cr->y;
+                if (!InMap(cxl, cyl) || G.hgt[Idx(cxl, cyl)] > u->lvl) continue;
+                float allow = RangeTo(d->wRange, s_tHb, u->lvl, G.hgt[Idx(cxl, cyl)]);
                 float dx = cr->x - c.x, dy = cr->y - c.y, dd = dx * dx + dy * dy;
-                if (dd < bd) { bd = dd; best = k; }
+                if (dd <= allow * allow && dd < bd) { bd = dd; best = k; }
             }
             Vector3 tgt;
             if (best >= 0) {

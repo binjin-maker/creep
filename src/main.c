@@ -138,6 +138,7 @@ static int RunShot(int argc, char **argv) {
     float cx = -1, cy = -1, dist = 60, yaw = 0.7f, pitch = 0.9f;
     int scr = SCR_GAME, w = 1600, h = 900;
     bool build = false, ui = true;
+    int selType = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--mission") && i + 1 < argc) mission = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--sim") && i + 1 < argc) simSec = (float)atof(argv[++i]);
@@ -148,6 +149,7 @@ static int RunShot(int argc, char **argv) {
         else if (!strcmp(argv[i], "--cam") && i + 5 < argc) { cx = (float)atof(argv[++i]); cy = (float)atof(argv[++i]); dist = (float)atof(argv[++i]); yaw = (float)atof(argv[++i]); pitch = (float)atof(argv[++i]); }
         else if (!strcmp(argv[i], "--build")) build = true;
         else if (!strcmp(argv[i], "--noui")) ui = false;
+        else if (!strcmp(argv[i], "--sel") && i + 1 < argc) selType = atoi(argv[++i]);
     }
     SetConfigFlags(FLAG_WINDOW_HIDDEN);
     InitWindow(w, h, "GLOAM");
@@ -175,6 +177,11 @@ static int RunShot(int argc, char **argv) {
     while (t < simSec) { GameUpdate(0.1f); FxUpdate(0.1f); t += 0.1f; }
     for (int e = 0; e < G.enemyCount; e++) printf("enemy %d type %d at %d,%d\n", e, G.enemies[e].type, G.enemies[e].x, G.enemies[e].y);
     printf("time %.1f wet %d units %d status %d energy %.1f lantern %d,%d\n", G.time, g_wetCells, G.unitHi, G.status, G.energy, G.units[G.lantern].x, G.units[G.lantern].y);
+    if (selType > 0) {
+        int best = -1, bl = -1;
+        for (int i = 0; i < G.unitHi; i++) if (G.units[i].alive && G.units[i].type == selType && G.units[i].lvl > bl) { bl = G.units[i].lvl; best = i; }
+        if (best >= 0) { G.units[best].sel = 1; g_selected = best; Vector2 c = UnitCenter(&G.units[best]); if (cx < 0) { cx = c.x; cy = c.y; } printf("selected %d lvl %d\n", best, bl); }
+    }
     if (cx >= 0) { CamFocus(cx, cy); C.tdist = C.dist = dist; C.yaw = yaw; C.pitch = pitch; }
     else if (scr == SCR_GAME) { Vector2 c = UnitCenter(&G.units[G.lantern]); CamFocus(c.x, c.y); C.tdist = C.dist = dist; C.yaw = yaw; C.pitch = pitch; }
     UpdateMinimap();

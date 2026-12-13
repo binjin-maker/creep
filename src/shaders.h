@@ -4,15 +4,16 @@
 #define GLSL_LIGHT_COMMON \
 "uniform vec3 sunDir; uniform vec3 sunCol; uniform vec3 skyCol; uniform vec3 gndCol; uniform vec3 fogCol; uniform vec3 camPos;\n" \
 "uniform float fogDen; uniform float time; uniform int shadowOn; uniform sampler2D texture2;\n" \
-"uniform vec4 rings[12]; uniform vec4 ringCol[12]; uniform int ringN;\n" \
+"uniform vec4 rings[12]; uniform vec4 ringCol[12]; uniform vec4 ringExt[12]; uniform int ringN;\n" \
 "float Shadow(vec4 lp, vec3 n){ if(shadowOn==0) return 1.0; vec3 p=lp.xyz/lp.w*0.5+0.5;\n" \
 " if(p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0||p.z>1.0) return 1.0;\n" \
 " float bias=0.00025+0.0006*(1.0-max(dot(n,sunDir),0.0)); vec2 ts=1.0/vec2(textureSize(texture2,0)); float s=0.0;\n" \
 " for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++){ float d=texture(texture2,p.xy+vec2(x,y)*ts*1.2).r; s+=(p.z-bias>d)?0.0:1.0; }\n" \
 " return s/9.0; }\n" \
-"vec3 Decals(vec3 col, vec3 wp){ for(int i=0;i<12;i++){ if(i>=ringN) break; vec4 r=rings[i]; vec4 rc=ringCol[i];\n" \
-"  float d=length(wp.xz-r.xy); float fw=fwidth(d)*1.5+0.02; float line=1.0-smoothstep(0.0,0.09+fw,abs(d-r.z));\n" \
-"  float fill=(r.w>0.5)?(1.0-smoothstep(r.z-fw,r.z,d))*0.16:0.0;\n" \
+"vec3 Decals(vec3 col, vec3 wp){ for(int i=0;i<12;i++){ if(i>=ringN) break; vec4 r=rings[i]; vec4 rc=ringCol[i]; vec4 re=ringExt[i];\n" \
+"  float rad=r.z; if(re.y>0.0){ float lv=floor(wp.y/0.8+0.08); rad+=re.y*clamp(re.x-lv,0.0,6.0); }\n" \
+"  float d=length(wp.xz-r.xy); float fw=fwidth(d)*1.5+0.02; float line=1.0-smoothstep(0.0,0.09+fw,abs(d-rad));\n" \
+"  float fill=(r.w>0.5)?(1.0-smoothstep(rad-fw,rad,d))*0.16:0.0;\n" \
 "  col=mix(col,rc.rgb,clamp(line*rc.a+fill*rc.a,0.0,1.0)); } return col; }\n" \
 "vec3 Fog(vec3 col, vec3 wp){ float d=length(camPos-wp); float f=1.0-exp(-d*fogDen); return mix(col,fogCol,f*0.9); }\n"
 

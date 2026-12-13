@@ -13,7 +13,7 @@
 #include <time.h>
 
 #define GAME_TITLE   "GLOAM"
-#define GAME_VERSION "1.0.3"
+#define GAME_VERSION "1.0.4"
 #define REPO_SLUG    "binjin-maker/creep"
 #define REPO_RAW     "https://raw.githubusercontent.com/" REPO_SLUG "/main/release/"
 #define REPO_API     "https://api.github.com/repos/" REPO_SLUG "/"
@@ -287,6 +287,7 @@ void SetForceTarget(int i, int x, int y);
 int CountUnits(int type, bool completeOnly);
 void DamageUnitsRadius(float cx, float cy, float r, float dmg);
 float UnitLevelY(const Unit *u);
+float HeightBonus(int type);
 
 /* enemy */
 void UpdateEnemies(float dt);

@@ -2,7 +2,7 @@
 #include "shaders.h"
 
 typedef struct {
-    int sunDir, sunCol, skyCol, gndCol, fogCol, camPos, fogDen, time, shadowOn, rings, ringCol, ringN, lightVP;
+    int sunDir, sunCol, skyCol, gndCol, fogCol, camPos, fogDen, time, shadowOn, rings, ringCol, ringExt, ringN, lightVP;
 } LitLocs;
 
 typedef struct { Vector3 sun, sky, gnd, fog, tint, planet, planetDir; float fogDen; } Look;
@@ -32,7 +32,7 @@ typedef struct {
     Matrix lightVP;
     Vector3 sunDir;
     Look look;
-    float ringData[12 * 4], ringColData[12 * 4];
+    float ringData[12 * 4], ringColData[12 * 4], ringExtData[12 * 4];
     int ringN;
     float fpRect[4], fpCol[4];
 } RenderState;
@@ -88,6 +88,7 @@ static void InitLit(Shader s, LitLocs *l) {
     l->shadowOn = GetShaderLocation(s, "shadowOn");
     l->rings = GetShaderLocation(s, "rings");
     l->ringCol = GetShaderLocation(s, "ringCol");
+    l->ringExt = GetShaderLocation(s, "ringExt");
     l->ringN = GetShaderLocation(s, "ringN");
     l->lightVP = GetShaderLocation(s, "lightVP");
 }
@@ -110,6 +111,7 @@ static void ApplyLit(Shader s, const LitLocs *l, Camera3D cam, bool rings) {
     if (n > 0) {
         SetShaderValueV(s, l->rings, R.ringData, SHADER_UNIFORM_VEC4, n);
         SetShaderValueV(s, l->ringCol, R.ringColData, SHADER_UNIFORM_VEC4, n);
+        SetShaderValueV(s, l->ringExt, R.ringExtData, SHADER_UNIFORM_VEC4, n);
     }
 }
 
@@ -624,9 +626,13 @@ void UpdateMinimap(void) {
 
 /* ---------------- decals ---------------- */
 
+static float s_ringLvl, s_ringHb;
+
 static void AddRing(float x, float z, float r, int filled, Color c) {
-    if (R.ringN >= 12) return;
+    if (R.ringN >= 12) { s_ringLvl = 0; s_ringHb = 0; return; }
     int i = R.ringN++;
+    R.ringExtData[i * 4] = s_ringLvl; R.ringExtData[i * 4 + 1] = s_ringHb; R.ringExtData[i * 4 + 2] = 0; R.ringExtData[i * 4 + 3] = 0;
+    s_ringLvl = 0; s_ringHb = 0;
     R.ringData[i * 4] = x; R.ringData[i * 4 + 1] = z; R.ringData[i * 4 + 2] = r; R.ringData[i * 4 + 3] = (float)filled;
     R.ringColData[i * 4] = c.r / 255.0f; R.ringColData[i * 4 + 1] = c.g / 255.0f; R.ringColData[i * 4 + 2] = c.b / 255.0f; R.ringColData[i * 4 + 3] = c.a / 255.0f;
 }
@@ -641,7 +647,7 @@ void SetDecalRings(void) {
         Color ok = g_placeOk ? (Color){90, 255, 160, 255} : (Color){255, 90, 80, 255};
         R.fpRect[0] = g_placeX; R.fpRect[1] = g_placeY; R.fpRect[2] = g_placeX + d->size; R.fpRect[3] = g_placeY + d->size;
         R.fpCol[0] = ok.r / 255.0f; R.fpCol[1] = ok.g / 255.0f; R.fpCol[2] = ok.b / 255.0f; R.fpCol[3] = 1;
-        if (d->wRange > 0) AddRing(cx, cz, d->wRange, 1, (Color){255, 200, 120, 200});
+        if (d->wRange > 0) { s_ringLvl = G.hgt[Idx(g_placeX, g_placeY)]; s_ringHb = HeightBonus(g_placeType); AddRing(cx, cz, d->wRange, 1, (Color){255, 200, 120, 200}); }
         if (d->node) AddRing(cx, cz, d->range, 0, (Color){110, 210, 255, 170});
         if (g_placeType == U_MAST) AddRing(cx, cz, 30, 0, (Color){110, 210, 255, 90});
         if (g_placeType == U_SEVERER) {
@@ -663,7 +669,7 @@ void SetDecalRings(void) {
         Color ok = g_placeOk ? (Color){90, 255, 160, 255} : (Color){255, 90, 80, 255};
         R.fpCol[0] = ok.r / 255.0f; R.fpCol[1] = ok.g / 255.0f; R.fpCol[2] = ok.b / 255.0f; R.fpCol[3] = 1;
         const UnitDef *d = &UDEF[G.units[g_selected].type];
-        if (d->wRange > 0) AddRing(g_placeX + sz * 0.5f, g_placeY + sz * 0.5f, d->wRange, 1, (Color){255, 200, 120, 160});
+        if (d->wRange > 0) { s_ringLvl = G.hgt[Idx(g_placeX, g_placeY)]; s_ringHb = HeightBonus(G.units[g_selected].type); AddRing(g_placeX + sz * 0.5f, g_placeY + sz * 0.5f, d->wRange, 1, (Color){255, 200, 120, 160}); }
     }
     if (g_tool == TOOL_TARGET && g_hoverValid) {
         float r = 2.5f;
@@ -677,7 +683,7 @@ void SetDecalRings(void) {
         const UnitDef *d = &UDEF[u->type];
         Vector2 c = UnitCenter(u);
         AddRing(c.x, c.y, d->size * 0.72f + 0.2f, 0, (Color){120, 255, 200, 255});
-        if (d->wRange > 0 && u->type != U_SEVERER) AddRing(c.x, c.y, d->wRange, 1, (Color){255, 210, 130, 170});
+        if (d->wRange > 0 && u->type != U_SEVERER) { s_ringLvl = u->lvl; s_ringHb = HeightBonus(u->type); AddRing(c.x, c.y, d->wRange, 1, (Color){255, 210, 130, 170}); }
         if (d->node && u->type != U_LANTERN) AddRing(c.x, c.y, d->range, 0, (Color){110, 210, 255, 130});
         if ((u->type == U_AERIE || u->type == U_COLOSSUS) && u->ftx >= 0) AddRing(u->ftx + 0.5f, u->fty + 0.5f, 3, 0, (Color){255, 120, 90, 220});
     }
