@@ -13,7 +13,7 @@
 #include <time.h>
 
 #define GAME_TITLE   "GLOAM"
-#define GAME_VERSION "1.0.1"
+#define GAME_VERSION "1.0.2"
 #define REPO_RAW     "https://raw.githubusercontent.com/binjin-maker/creep/main/release/"
 
 #define MAXW 256

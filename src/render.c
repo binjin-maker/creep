@@ -803,9 +803,10 @@ static void DrawNetwork(Camera3D cam) {
     for (int i = 0; i < G.unitHi; i++) {
         Unit *a = &G.units[i];
         if (!a->alive || a->state != US_IDLE) continue;
+        bool an = UDEF[a->type].node;
         for (int k = 0; k < a->nbrCount; k++) {
             int j = a->nbr[k];
-            if (j < i) continue;
+            if (an && j < i) continue;
             Unit *b = &G.units[j];
             bool live = a->connected && b->connected;
             Color c = live ? (Color){(unsigned char)(60 * pulse), (unsigned char)(150 * pulse), (unsigned char)(220 * pulse), 255} : (Color){40, 50, 70, 255};

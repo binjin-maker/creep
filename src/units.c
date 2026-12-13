@@ -171,23 +171,18 @@ void RebuildNetwork(void) {
     }
     for (int i = 0; i < G.unitHi; i++) {
         Unit *a = &G.units[i];
-        if (!a->alive || a->state != US_IDLE) continue;
+        if (!a->alive || a->state != US_IDLE || !UDEF[a->type].node) continue;
         const UnitDef *da = &UDEF[a->type];
         Vector2 ca = UnitCenter(a);
         for (int j = i + 1; j < G.unitHi; j++) {
             Unit *b = &G.units[j];
-            if (!b->alive || b->state != US_IDLE) continue;
+            if (!b->alive || b->state != US_IDLE || !UDEF[b->type].node) continue;
             const UnitDef *db = &UDEF[b->type];
-            if (!da->node && !db->node) continue;
-            float R;
-            if (da->node && db->node) {
-                R = fminf(da->range, db->range);
-                if (a->type == U_MAST && b->type == U_MAST) R = 30;
-            } else R = da->node ? da->range : db->range;
+            float R = fminf(da->range, db->range);
+            if (a->type == U_MAST && b->type == U_MAST) R = 30;
             Vector2 cb = UnitCenter(b);
             float dx = ca.x - cb.x, dy = ca.y - cb.y;
-            float extra = (da->node ? 0 : da->size * 0.35f) + (db->node ? 0 : db->size * 0.35f);
-            if (dx * dx + dy * dy > (R + extra) * (R + extra)) continue;
+            if (dx * dx + dy * dy > R * R) continue;
             if (a->nbrCount < MAX_NBR && b->nbrCount < MAX_NBR) {
                 a->nbr[a->nbrCount++] = (int16_t)j;
                 b->nbr[b->nbrCount++] = (int16_t)i;
@@ -195,23 +190,53 @@ void RebuildNetwork(void) {
         }
     }
     int L = G.lantern;
-    if (L < 0 || !G.units[L].alive || G.units[L].state != US_IDLE) return;
-    static int16_t q[MAX_UNITS];
-    int qh = 0, qt = 0;
-    q[qt++] = (int16_t)L;
-    G.units[L].connected = 1;
-    while (qh < qt) {
-        int ui = q[qh++];
-        Unit *u = &G.units[ui];
-        if (ui != L && !(UDEF[u->type].node && u->complete)) continue;
-        for (int k = 0; k < u->nbrCount; k++) {
-            int vi = u->nbr[k];
-            Unit *v = &G.units[vi];
-            if (v->connected) continue;
-            v->connected = 1;
-            v->parent = (int16_t)ui;
-            v->depth = u->depth + 1;
-            q[qt++] = (int16_t)vi;
+    bool root = L >= 0 && G.units[L].alive && G.units[L].state == US_IDLE;
+    if (root) {
+        static int16_t q[MAX_UNITS];
+        int qh = 0, qt = 0;
+        q[qt++] = (int16_t)L;
+        G.units[L].connected = 1;
+        while (qh < qt) {
+            int ui = q[qh++];
+            Unit *u = &G.units[ui];
+            if (ui != L && !u->complete) continue;
+            for (int k = 0; k < u->nbrCount; k++) {
+                int vi = u->nbr[k];
+                Unit *v = &G.units[vi];
+                if (v->connected) continue;
+                v->connected = 1;
+                v->parent = (int16_t)ui;
+                v->depth = u->depth + 1;
+                q[qt++] = (int16_t)vi;
+            }
+        }
+    }
+    /* every non-relay structure hooks onto exactly one relay: the nearest live one, else the nearest one */
+    for (int i = 0; i < G.unitHi; i++) {
+        Unit *a = &G.units[i];
+        if (!a->alive || a->state != US_IDLE || UDEF[a->type].node) continue;
+        Vector2 ca = UnitCenter(a);
+        float extra = UDEF[a->type].size * 0.35f;
+        int best = -1, any = -1; float bd = 1e9f, ad = 1e9f;
+        for (int j = 0; j < G.unitHi; j++) {
+            Unit *b = &G.units[j];
+            if (!b->alive || b->state != US_IDLE || !UDEF[b->type].node) continue;
+            Vector2 cb = UnitCenter(b);
+            float R = UDEF[b->type].range + extra;
+            float d2 = (ca.x - cb.x) * (ca.x - cb.x) + (ca.y - cb.y) * (ca.y - cb.y);
+            if (d2 > R * R) continue;
+            bool live = b->connected && (b->complete || j == L);
+            if (live && d2 < bd) { bd = d2; best = j; }
+            if (d2 < ad) { ad = d2; any = j; }
+        }
+        int pick = best >= 0 ? best : any;
+        if (pick < 0) continue;
+        a->nbr[0] = (int16_t)pick;
+        a->nbrCount = 1;
+        if (best >= 0) {
+            a->connected = 1;
+            a->parent = (int16_t)pick;
+            a->depth = G.units[pick].depth + 1;
         }
     }
 }

@@ -1,5 +1,5 @@
-version 1.0.1
-exe Gloam.ex_ 3040768 92a274c5
+version 1.0.2
+exe Gloam.ex_ 3041280 f5b8dc2f
 asset music/ambush.ogg 5238474 3785de4a
 asset music/aurora.ogg 6421008 bf30fbee
 asset music/computations.ogg 4854473 2d6cad9e
