@@ -70,18 +70,19 @@ static void BigC(const char *s, float cx, float y, float sz, Color c) {
 
 static float TxtWrap(const char *s, Rectangle r, float sz, Color c) {
     char line[512]; int ll = 0;
+    line[0] = 0;
     float y = r.y;
     const char *p = s;
     char word[128];
     while (*p) {
         int wl = 0;
         while (*p == ' ') p++;
-        if (*p == '\n') { line[ll] = 0; Txt(line, r.x, y, sz, c); y += sz * 1.25f; ll = 0; p++; continue; }
+        if (*p == '\n') { line[ll] = 0; if (ll) Txt(line, r.x, y, sz, c); y += sz * 1.25f; ll = 0; line[0] = 0; p++; continue; }
         while (*p && *p != ' ' && *p != '\n' && wl < 126) word[wl++] = *p++;
         word[wl] = 0;
         if (!wl) break;
         char test[640];
-        snprintf(test, sizeof(test), "%s%s%s", line, ll ? " " : "", word);
+        snprintf(test, sizeof(test), "%s%s%s", ll ? line : "", ll ? " " : "", word);
         if (ll && TxtW(test, sz) > r.width) {
             line[ll] = 0;
             Txt(line, r.x, y, sz, c);
