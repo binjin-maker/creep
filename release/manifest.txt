@@ -1,0 +1,13 @@
+version 1.0.0
+exe Gloam.ex_ 3040256 1a04f86c
+asset music/ambush.ogg 5238474 3785de4a
+asset music/aurora.ogg 6421008 bf30fbee
+asset music/computations.ogg 4854473 2d6cad9e
+asset music/descent.ogg 1838215 fe3b4f24
+asset music/galactic_temple.ogg 1311288 9f074eb1
+asset music/machina.ogg 3772957 4fb32a1c
+asset music/nightfall.ogg 3474225 db4f5750
+asset music/pondering_cosmos.ogg 2682051 7396560a
+asset music/space_zhelanov.ogg 1983574 b2d229a0
+asset music/spaces_between.ogg 3323283 1110eb8c
+asset music/starfire.ogg 4711185 a861ad6d

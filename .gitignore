@@ -1,0 +1,5 @@
+build/
+deps/
+src/assets_embed.c
+GloamData/
+*.o
