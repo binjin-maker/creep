@@ -8,7 +8,7 @@ A 3D real-time strategy game where the enemy is a fluid. Dark gloam wells up out
 2. Rename it from `Gloam.ex_` to `Gloam.exe`.
 3. Run it. Windows SmartScreen may warn about an unknown publisher. Click **More info**, then **Run anyway**.
 
-The game updates itself. Each time it starts it checks this repo, downloads any newer build, swaps itself in and restarts. The soundtrack (about 40 MB) downloads in the background the first time you play. Saves, settings and music live in a `GloamData` folder next to the exe.
+The game updates itself. Each time it starts it checks this repo, downloads any newer build, swaps itself in and restarts. The soundtrack (about 30 MB of calm ambient tracks) downloads in the background the first time you play. Saves, settings and music live in a `GloamData` folder next to the exe.
 
 ## What's in it
 

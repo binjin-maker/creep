@@ -15,17 +15,19 @@ static bool s_audioOk;
 
 typedef struct { const char *file; const char *title; int mode; } Track;
 static const Track TRACKS[] = {
-    {"starfire.ogg", "Starfire - Scott Buckley", MUS_MENU},
-    {"aurora.ogg", "Aurora - Scott Buckley", MUS_VICTORY},
+    {"floating_cities.ogg", "Floating Cities - Kevin MacLeod", MUS_MENU},
+    {"dreamer.ogg", "Dreamer - Kevin MacLeod", MUS_VICTORY},
+    {"deep_haze.ogg", "Deep Haze - Kevin MacLeod", MUS_GAME},
+    {"space_background_yd.ogg", "Another Space Background Track - yd", MUS_GAME},
     {"machina.ogg", "Machina - Scott Buckley", MUS_GAME},
-    {"computations.ogg", "Computations in a Snowstorm - Scott Buckley", MUS_GAME},
-    {"nightfall.ogg", "Nightfall - Scott Buckley", MUS_GAME},
+    {"calm_ambient_1.ogg", "Calm Ambient 1 - cynicmusic", MUS_GAME},
+    {"ossuary_air.ogg", "Ossuary 6 - Air - Kevin MacLeod", MUS_GAME},
     {"space_zhelanov.ogg", "Space - Alexandr Zhelanov", MUS_GAME},
-    {"ambush.ogg", "Ambush - Scott Buckley", MUS_GAME},
+    {"singularity_calm.ogg", "Singularity - Vitalezzz", MUS_GAME},
+    {"frozen_star.ogg", "Frozen Star - Kevin MacLeod", MUS_GAME},
     {"pondering_cosmos.ogg", "Pondering the Cosmos - Ruskerdax", MUS_GAME},
-    {"descent.ogg", "Descent - Scott Buckley", MUS_GAME},
+    {"ether_vox.ogg", "Ether Vox - Kevin MacLeod", MUS_GAME},
     {"galactic_temple.ogg", "Galactic Temple - yd", MUS_GAME},
-    {"spaces_between.ogg", "The Spaces Between - Scott Buckley", MUS_GAME},
 };
 #define NTRACKS ((int)(sizeof(TRACKS) / sizeof(TRACKS[0])))
 

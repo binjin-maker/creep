@@ -24,6 +24,8 @@ static bool s_rDown, s_rDrag; static Vector2 s_rStart, s_rLast;
 static bool s_painting, s_erasing; static int s_pStartX, s_pStartY;
 static bool s_mDown; static Vector2 s_mLast;
 static char s_typed[8];
+static bool s_escEaten;
+static bool EscNow(void) { if (s_escEaten || !IsKeyDown(KEY_ESCAPE) || !IsKeyPressed(KEY_ESCAPE)) return false; s_escEaten = true; return true; }
 static float s_errT;
 static int s_titleMenuSel;
 static int s_selMission;
@@ -539,7 +541,7 @@ static void KeyInput(void) {
     if (IsKeyPressed(KEY_F5)) { if (SaveGame(0)) Notify("Quick saved"); }
     if (IsKeyPressed(KEY_F9)) { if (LoadGame(0)) Notify("Quick loaded"); }
     if (IsKeyPressed(KEY_F1)) s_modal = MD_HELP;
-    if (IsKeyPressed(KEY_ESCAPE)) {
+    if (EscNow()) {
         if (g_tool != TOOL_NONE) g_tool = TOOL_NONE;
         else if (SelCount(false) > 0) ClearSel();
         else { s_modal = MD_PAUSE; }
@@ -547,6 +549,7 @@ static void KeyInput(void) {
 }
 
 void UiHandleGameInput(void) {
+    s_escEaten = false;
     s_overUi = false;
     s_clickUsed = false;
     Layout();
@@ -960,7 +963,7 @@ static void DrawModals(void) {
         Panel(r);
         BigC("PAUSED", W / 2, r.y + 16 * U, 40 * U, UI_TEXT);
         float y = r.y + 80 * U, bw = 240 * U, bh = 40 * U, bx = W / 2 - bw / 2;
-        if (Btn((Rectangle){bx, y, bw, bh}, "Resume", true, false, 20 * U) || IsKeyPressed(KEY_ESCAPE)) s_modal = MD_NONE;
+        if (Btn((Rectangle){bx, y, bw, bh}, "Resume", true, false, 20 * U) || EscNow()) s_modal = MD_NONE;
         y += bh + 8 * U;
         if (Btn((Rectangle){bx, y, bw, bh}, "Save", G.status == 0, false, 20 * U)) s_modal = MD_SAVE;
         y += bh + 8 * U;
@@ -980,7 +983,7 @@ static void DrawModals(void) {
         DimScreen(0.5f);
         Rectangle r = {W / 2 - 260 * U, H / 2 - 220 * U, 520 * U, 440 * U};
         int s = SlotsPanel(r, s_modal == MD_SAVE);
-        if (s == -1 || IsKeyPressed(KEY_ESCAPE)) s_modal = MD_PAUSE;
+        if (s == -1 || EscNow()) s_modal = MD_PAUSE;
         else if (s >= 0) {
             if (s_modal == MD_SAVE) { if (SaveGame(s)) Notify("Saved"); else Notify("Save failed"); s_modal = MD_PAUSE; }
             else { if (LoadGame(s)) { Notify("Loaded"); s_modal = MD_NONE; } else Notify("Load failed"); }
@@ -989,7 +992,7 @@ static void DrawModals(void) {
     case MD_SETTINGS: {
         DimScreen(0.5f);
         Rectangle r = {W / 2 - 280 * U, H / 2 - 330 * U, 560 * U, 660 * U};
-        if (SettingsPanel(r) || IsKeyPressed(KEY_ESCAPE)) s_modal = MD_PAUSE;
+        if (SettingsPanel(r) || EscNow()) s_modal = MD_PAUSE;
     } break;
     case MD_HELP: {
         DimScreen(0.6f);
@@ -1011,7 +1014,7 @@ static void DrawModals(void) {
         };
         float y = r.y + 80 * U;
         for (int i = 0; i < (int)(sizeof(lines) / sizeof(lines[0])); i++) { Txt(lines[i], r.x + 30 * U, y, 17 * U, i >= 9 ? UI_ACC : UI_TEXT); y += 30 * U; }
-        if (Btn((Rectangle){W / 2 - 80 * U, r.y + r.height - 54 * U, 160 * U, 38 * U}, "Close", true, false, 19 * U) || IsKeyPressed(KEY_ESCAPE)) s_modal = MD_NONE;
+        if (Btn((Rectangle){W / 2 - 80 * U, r.y + r.height - 54 * U, 160 * U, 38 * U}, "Close", true, false, 19 * U) || EscNow()) s_modal = MD_NONE;
     } break;
     case MD_END: {
         DimScreen(0.45f);
@@ -1174,7 +1177,7 @@ static void TitleCampaign(void) {
     if (PR.best[s_selMission] > 0) { int t = (int)PR.best[s_selMission]; Txt(TextFormat("Best time  %d:%02d", t / 60, t % 60), d.x + 30 * U, yy, 18 * U, UI_GOOD); }
     bool open = s_selMission < PR.unlocked || g_devMode;
     if (Btn((Rectangle){d.x + d.width - 230 * U, d.y + d.height - 70 * U, 200 * U, 48 * U}, "Launch", open, true, 22 * U)) { StartMission(s_selMission); g_screen = SCR_GAME; UiOpenBriefing(); }
-    if (Btn((Rectangle){d.x + 30 * U, d.y + d.height - 70 * U, 140 * U, 48 * U}, "Back", true, false, 20 * U) || IsKeyPressed(KEY_ESCAPE)) g_screen = SCR_TITLE;
+    if (Btn((Rectangle){d.x + 30 * U, d.y + d.height - 70 * U, 140 * U, 48 * U}, "Back", true, false, 20 * U) || EscNow()) g_screen = SCR_TITLE;
 }
 
 static void TitleSkirmish(void) {
@@ -1217,7 +1220,7 @@ static void TitleSkirmish(void) {
         g_screen = SCR_GAME;
         UiOpenBriefing();
     }
-    if (Btn((Rectangle){r.x + 40 * U, r.y + r.height - 66 * U, 140 * U, 46 * U}, "Back", true, false, 20 * U) || IsKeyPressed(KEY_ESCAPE)) g_screen = SCR_TITLE;
+    if (Btn((Rectangle){r.x + 40 * U, r.y + r.height - 66 * U, 140 * U, 46 * U}, "Back", true, false, 20 * U) || EscNow()) g_screen = SCR_TITLE;
 }
 
 static void TitleCredits(void) {
@@ -1232,12 +1235,14 @@ static void TitleCredits(void) {
         "Built in C with raylib (zlib license)",
         "",
         "#MUSIC",
-        "'Starfire', 'Aurora', 'Machina', 'Computations in a Snowstorm',",
-        "'Nightfall', 'Ambush', 'Descent' and 'The Spaces Between'",
-        "by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
+        "'Floating Cities', 'Dreamer', 'Deep Haze', 'Ossuary 6 - Air', 'Frozen Star' and 'Ether Vox'",
+        "by Kevin MacLeod (incompetech.com) - Licensed under Creative Commons: By Attribution 4.0",
+        "'Machina' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
         "'Space' by Alexandr Zhelanov - CC-BY 3.0 - soundcloud.com/alexandr-zhelanov",
-        "'Pondering the Cosmos' by Ruskerdax - CC0 (OpenGameArt)",
-        "'Galactic Temple' by yd - CC0 (OpenGameArt)",
+        "'Another Space Background Track' and 'Galactic Temple' by yd - CC0",
+        "'Calm Ambient 1 (Synthwave 4k)' by cynicmusic - CC0",
+        "'Singularity' by Vitalezzz - CC0",
+        "'Pondering the Cosmos' by Ruskerdax - CC0",
         "",
         "#SOUND",
         "Sci-fi Sounds, Interface Sounds and Digital SFX by Kenney (www.kenney.nl) - CC0",
@@ -1254,10 +1259,11 @@ static void TitleCredits(void) {
         if (s[0] == '#') { TxtC(s + 1, W / 2, y, 18 * U, UI_GOLDC); y += 26 * U; }
         else { TxtC(s, W / 2, y, 18 * U, UI_TEXT); y += 25 * U; }
     }
-    if (Btn((Rectangle){W / 2 - 80 * U, r.y + r.height - 60 * U, 160 * U, 42 * U}, "Back", true, false, 20 * U) || IsKeyPressed(KEY_ESCAPE)) g_screen = SCR_TITLE;
+    if (Btn((Rectangle){W / 2 - 80 * U, r.y + r.height - 60 * U, 160 * U, 42 * U}, "Back", true, false, 20 * U) || EscNow()) g_screen = SCR_TITLE;
 }
 
 void UiTitle(void) {
+    s_escEaten = false;
     s_overUi = false;
     s_clickUsed = false;
     Layout();
@@ -1270,13 +1276,13 @@ void UiTitle(void) {
     case SCR_SETTINGS: {
         DimScreen(0.35f);
         Rectangle r = {W / 2 - 280 * U, H / 2 - 330 * U, 560 * U, 660 * U};
-        if (SettingsPanel(r) || IsKeyPressed(KEY_ESCAPE)) g_screen = SCR_TITLE;
+        if (SettingsPanel(r) || EscNow()) g_screen = SCR_TITLE;
     } break;
     case SCR_LOAD: {
         DimScreen(0.35f);
         Rectangle r = {W / 2 - 260 * U, H / 2 - 220 * U, 520 * U, 440 * U};
         int s = SlotsPanel(r, false);
-        if (s == -1 || IsKeyPressed(KEY_ESCAPE)) g_screen = SCR_TITLE;
+        if (s == -1 || EscNow()) g_screen = SCR_TITLE;
         else if (s >= 0 && LoadGame(s)) { g_screen = SCR_GAME; s_modal = MD_NONE; g_paused = false; }
     } break;
     default: break;

@@ -73,7 +73,12 @@ static long FileSizeOf(const char *path) {
 #undef LoadImage
 #undef PlaySound
 
-static bool HttpGet(const char *url, uint8_t **out, uint32_t *outLen, volatile float *prog) {
+static char s_base[320] = REPO_RAW;
+
+static bool HttpGetEx(const char *url, const char *headers, bool bust, uint8_t **out, uint32_t *outLen, volatile float *prog);
+static bool HttpGet(const char *url, uint8_t **out, uint32_t *outLen, volatile float *prog) { return HttpGetEx(url, NULL, false, out, outLen, prog); }
+
+static bool HttpGetEx(const char *url, const char *headers, bool bust, uint8_t **out, uint32_t *outLen, volatile float *prog) {
     *out = NULL; *outLen = 0;
     HINTERNET net = InternetOpenA("GloamUpdater/1.0", INTERNET_OPEN_TYPE_PRECONFIG, NULL, NULL, 0);
     if (!net) return false;
@@ -81,8 +86,9 @@ static bool HttpGet(const char *url, uint8_t **out, uint32_t *outLen, volatile f
     InternetSetOptionA(net, INTERNET_OPTION_CONNECT_TIMEOUT, &timeout, sizeof(timeout));
     InternetSetOptionA(net, INTERNET_OPTION_RECEIVE_TIMEOUT, &timeout, sizeof(timeout));
     char full[1024];
-    snprintf(full, sizeof(full), "%s%sv=%lu", url, strchr(url, '?') ? "&" : "?", (unsigned long)GetTickCount());
-    HINTERNET h = InternetOpenUrlA(net, full, NULL, 0, INTERNET_FLAG_RELOAD | INTERNET_FLAG_NO_CACHE_WRITE | INTERNET_FLAG_PRAGMA_NOCACHE | INTERNET_FLAG_SECURE, 0);
+    if (bust) snprintf(full, sizeof(full), "%s%sv=%lu", url, strchr(url, '?') ? "&" : "?", (unsigned long)GetTickCount());
+    else snprintf(full, sizeof(full), "%s", url);
+    HINTERNET h = InternetOpenUrlA(net, full, headers, headers ? (DWORD)-1L : 0, INTERNET_FLAG_RELOAD | INTERNET_FLAG_NO_CACHE_WRITE | INTERNET_FLAG_PRAGMA_NOCACHE | INTERNET_FLAG_SECURE, 0);
     if (!h) { InternetCloseHandle(net); return false; }
     DWORD status = 0, sl = sizeof(status);
     HttpQueryInfoA(h, HTTP_QUERY_STATUS_CODE | HTTP_QUERY_FLAG_NUMBER, &status, &sl, NULL);
@@ -130,7 +136,16 @@ static DWORD WINAPI UpdThread(LPVOID arg) {
     s_state = UPD_CHECKING;
     snprintf(s_msg, sizeof(s_msg), "Checking for updates...");
     uint8_t *data; uint32_t len;
-    if (!HttpGet(REPO_RAW "manifest.txt", &data, &len, NULL)) {
+    if (HttpGetEx(REPO_API "commits/main", "Accept: application/vnd.github.sha\r\n", false, &data, &len, NULL)) {
+        bool ok = len >= 40;
+        for (int i = 0; i < 40 && ok; i++) { char ch = (char)data[i]; ok = (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f'); }
+        if (ok) snprintf(s_base, sizeof(s_base), "https://raw.githubusercontent.com/" REPO_SLUG "/%.40s/release/", (const char *)data);
+        free(data);
+    }
+    char murl[400];
+    snprintf(murl, sizeof(murl), "%smanifest.txt", s_base);
+    bool pinned = strcmp(s_base, REPO_RAW) != 0;
+    if (!HttpGetEx(murl, NULL, !pinned, &data, &len, NULL)) {
         s_state = UPD_OFFLINE;
         snprintf(s_msg, sizeof(s_msg), "Offline - couldn't reach the update server");
         return 0;
@@ -145,7 +160,7 @@ static DWORD WINAPI UpdThread(LPVOID arg) {
         s_state = UPD_DOWNLOADING;
         snprintf(s_msg, sizeof(s_msg), "Downloading update v%s...", s_remoteVer);
         char url[512];
-        snprintf(url, sizeof(url), "%s%s", REPO_RAW, s_exe.path);
+        snprintf(url, sizeof(url), "%s%s", s_base, s_exe.path);
         s_prog = 0;
         if (HttpGet(url, &data, &len, &s_prog) && len == s_exe.size && Crc32(data, len, 0) == s_exe.crc) {
             char nw[1100];
@@ -176,7 +191,7 @@ static DWORD WINAPI UpdThread(LPVOID arg) {
         DataPath(lp, sizeof(lp), s_assets[i].path);
         if (FileSizeOf(lp) == (long)s_assets[i].size) continue;
         char url[512];
-        snprintf(url, sizeof(url), "%s%s", REPO_RAW, s_assets[i].path);
+        snprintf(url, sizeof(url), "%s%s", s_base, s_assets[i].path);
         if (s_state != UPD_READY) snprintf(s_msg, sizeof(s_msg), "Downloading music (%d left)", s_pending);
         if (HttpGet(url, &data, &len, NULL)) {
             if (len == s_assets[i].size && Crc32(data, len, 0) == s_assets[i].crc) {

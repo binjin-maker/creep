@@ -1,13 +1,15 @@
-version 1.0.2
-exe Gloam.ex_ 3041280 f5b8dc2f
-asset music/ambush.ogg 5238474 3785de4a
-asset music/aurora.ogg 6421008 bf30fbee
-asset music/computations.ogg 4854473 2d6cad9e
-asset music/descent.ogg 1838215 fe3b4f24
+version 1.0.3
+exe Gloam.ex_ 3043328 21450936
+asset music/calm_ambient_1.ogg 1827432 1b119a84
+asset music/deep_haze.ogg 1551373 65502355
+asset music/dreamer.ogg 2768704 a61d347e
+asset music/ether_vox.ogg 2433254 52588966
+asset music/floating_cities.ogg 2291892 2909cc83
+asset music/frozen_star.ogg 2636715 ca618516
 asset music/galactic_temple.ogg 1311288 9f074eb1
 asset music/machina.ogg 3772957 4fb32a1c
-asset music/nightfall.ogg 3474225 db4f5750
+asset music/ossuary_air.ogg 2934518 07eb95dd
 asset music/pondering_cosmos.ogg 2682051 7396560a
+asset music/singularity_calm.ogg 2793638 a3428e13
+asset music/space_background_yd.ogg 953313 a97915a5
 asset music/space_zhelanov.ogg 1983574 b2d229a0
-asset music/spaces_between.ogg 3323283 1110eb8c
-asset music/starfire.ogg 4711185 a861ad6d
